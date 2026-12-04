@@ -110,6 +110,13 @@ runs it daily at 03:17 UTC (and on demand), and then:
 stale rules, `--strict` (pair it with `--dry-run`) exits non-zero and writes
 nothing. A release is still cut by hand: the workflow stops at the pull request.
 
+Both the pull request and the issue are opened with `gh api` (REST) instead of
+`gh pr create` / `gh issue create`: with this repository's `GITHUB_TOKEN`, the
+GraphQL mutations behind those commands answer *Resource not accessible by
+integration* although the token reports `PullRequests: write` and
+`Issues: write`. Opening a pull request additionally needs the repository
+setting *Allow GitHub Actions to create and approve pull requests*.
+
 Tags name the **upstream** commit rather than ours, so a `sync/*` tag records
 exactly which upstream revision a pack state was generated from.
 `.upstream.json` describes only the current pin; the tags carry the history. If
