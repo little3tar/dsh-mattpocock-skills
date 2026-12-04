@@ -142,15 +142,19 @@ jobs:
             echo
             echo "If this run got as far as pushing \`sync/upstream-${SHORT}\`, open that branch as a pull request by hand."
           } > "${RUNNER_TEMP}/issue.md"
-          existing=$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')
+          # REST, not gh's GraphQL commands: with this repository's GITHUB_TOKEN,
+          # the GraphQL mutations answer "Resource not accessible by integration"
+          # even when the token reports Issues: write.
+          existing=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.title == \"${title}\")][0].number // empty")
           if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body-file "${RUNNER_TEMP}/issue.md"
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${existing}/comments" \
+              -f body="$(cat "${RUNNER_TEMP}/issue.md")"
             echo "::warning::${title} — commented on #${existing}"
           else
-            gh label create needs-adaptation \
-              --color d73a4a \
-              --description "upstream moved; the adaptation rules need a human" 2>/dev/null || true
-            gh issue create --title "$title" --body-file "${RUNNER_TEMP}/issue.md"
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues" \
+              -f title="$title" \
+              -f body="$(cat "${RUNNER_TEMP}/issue.md")"
           fi
 
       - name: nothing to do
