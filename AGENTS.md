@@ -14,7 +14,7 @@ The user's dsh version determines nothing about these steps — all channels wor
 
    This pack is **not published to npm**: always install it from git, as above. The bare name `dsh-mattpocock-skills` resolves to a different, unrelated npm package.
 
-   A bare `github:` spec resolves the default branch, so a re-install can move. To pin a release: `dsh plugin --profile <name> add github:little3tar/dsh-mattpocock-skills#v0.4.0` (or a commit sha).
+   A bare `github:` spec resolves the default branch, so a re-install can move. To pin a release: `dsh plugin --profile <name> add github:little3tar/dsh-mattpocock-skills#v0.4.1` (or a commit sha).
 
    If `dsh` is not a global command, run the same through the CLI package: `npx -y @deepseek-ai/dsh plugin --profile <name> add github:little3tar/dsh-mattpocock-skills` (first run downloads the CLI; or install it once with `npm install -g @deepseek-ai/dsh`).
 
@@ -40,7 +40,9 @@ After installing either way, tell the user: new sessions pick the skills up auto
 - `scripts/verify-skills.mjs` — frontmatter contract and adaptation checks; run before committing
 - `scripts/sync-upstream.mjs` — regenerate `skills/` from upstream (upstream + adaptation rules, no merge), or `--check` the pack against its pin; see PROVENANCE.md
 - `scripts/sync-upstream.test.mjs` — unit tests for those rules (`npm test`); extend them whenever you add or change a rule
+- `scripts/upstream-watch.mjs` — "is there a promoted upstream change since the pin?" (`npm run watch:upstream`), used by the scheduled workflow
 - `.github/workflows/checks.yml` — CI: `npm test`, `verify-skills.mjs`, and `sync-upstream.mjs --check` on every push
+- `.github/workflows/upstream-watch.yml` — daily upstream check: opens a sync pull request, or an issue when the adaptation needs a human
 - `PROVENANCE.md` — pinned upstream commit and the adaptation rules; read it before editing skill bodies
 - `README.md` / `README.zh-CN.md` — install and usage documentation
 
@@ -64,3 +66,12 @@ git diff --stat                             # review; a pure re-sync shows only 
 ```
 
 `skills/` is a pure function of upstream: the script reads every promoted skill at the target commit, re-applies the adaptation rules, and writes it out — there is no merge base, so a sync cannot conflict. `--check` re-derives the pack from the pinned commit in `.upstream.json` and fails on any drift, missing or extra file or skill, or rule that no longer fires (upstream rewording is the usual cause). `--dry-run` reports without writing; `--prune` also drops skills upstream removed — without it they are kept and listed.
+
+## Watching upstream (GitHub Actions)
+
+`.github/workflows/upstream-watch.yml` runs daily at 03:17 UTC (and on demand). `scripts/upstream-watch.mjs` decides whether upstream changed anything this pack ships: promoted skills only, so `misc/`, `in-progress/`, `deprecated/` and the excluded `agents/openai.yaml` do not count as an update. From there:
+
+- **clean sync** → pushes `sync/upstream-<short>` and opens a pull request with the upstream commits, the changed files, and the remaining release steps;
+- **anything red** → opens (or comments on) an issue titled `upstream adaptation needed: <short>` and commits nothing. Red means the `--strict` gate found a rule that no longer fires, or the sync, `npm test`, `verify-skills.mjs` or `--check` failed.
+
+The workflow stops at the pull request. Cutting the release stays local: the `PROVENANCE.md` log lines, the version bump, the `v*` tag, and the deploy. `--strict` is the gate flag on `sync-upstream.mjs` — a normal sync only warns about stale rules, `--strict` (pair it with `--dry-run`) exits non-zero and writes nothing.

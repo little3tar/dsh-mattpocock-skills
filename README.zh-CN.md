@@ -26,7 +26,7 @@ npx -y @deepseek-ai/dsh plugin --profile web add github:little3tar/dsh-mattpococ
 
 这是向 profile 内做一次 pnpm 安装并激活配置层；用 `dsh --profile web --dump-config` 验证（会出现 `# == dsh-mattpocock-skills` 层），然后在该 profile 上开启会话。
 
-不带 ref 的 `github:` 写法解析的是仓库**默认分支**，重新安装可能拿到更新的提交。要可复现安装就钉住发布：`dsh plugin --profile web add github:little3tar/dsh-mattpocock-skills#v0.4.0`（或写 commit sha）。
+不带 ref 的 `github:` 写法解析的是仓库**默认分支**，重新安装可能拿到更新的提交。要可复现安装就钉住发布：`dsh plugin --profile web add github:little3tar/dsh-mattpocock-skills#v0.4.1`（或写 commit sha）。
 
 > **本包未发布到 npm。** 请按上面的 git 形式安装。裸包名 `dsh-mattpocock-skills` 指向 npm 上另一个无关的包，不要用它。
 
@@ -119,6 +119,11 @@ npm run check:reproducible                       # 校验技能包可复现
 
 `--dry-run` 只打印同一份报告不写盘；`--prune` 会一并删除上游已不再 promoted 的技能目录。规则本身写在脚本里，
 每条规则的由来见 [PROVENANCE.md](PROVENANCE.md)。
+
+上游也有自动巡检：`.github/workflows/upstream-watch.yml` 每天运行
+`scripts/upstream-watch.mjs`；若 **promoted** 技能有变化且同步、测试与 `--check` 全部干净，就开一个 PR；
+若某条规则不再命中（也就是需要人判断的情况），则改为开 issue。发版（PROVENANCE 记录、版本号、打 tag、部署）
+仍是手动步骤。
 
 ## 许可证
 

@@ -26,7 +26,7 @@ npx -y @deepseek-ai/dsh plugin --profile web add github:little3tar/dsh-mattpococ
 
 That is a pnpm install into the profile plus layer activation; verify with `dsh --profile web --dump-config` (a `# == dsh-mattpocock-skills` layer appears), then start a session on that profile.
 
-A bare `github:` spec resolves the repository's **default branch**, so a re-install can pick up newer commits. For a reproducible install, pin a release: `dsh plugin --profile web add github:little3tar/dsh-mattpocock-skills#v0.4.0` (or a commit sha).
+A bare `github:` spec resolves the repository's **default branch**, so a re-install can pick up newer commits. For a reproducible install, pin a release: `dsh plugin --profile web add github:little3tar/dsh-mattpocock-skills#v0.4.1` (or a commit sha).
 
 > **Not published to npm.** Install from git as shown above. The bare name `dsh-mattpocock-skills` resolves to a different, unrelated npm package — do not use it.
 
@@ -125,6 +125,12 @@ honest:
 `--dry-run` prints that same report without writing; `--prune` also deletes skill
 directories upstream no longer promotes. The rules themselves live in the script;
 [PROVENANCE.md](PROVENANCE.md) explains why each one exists.
+
+Upstream is also watched for you: `.github/workflows/upstream-watch.yml` runs
+`scripts/upstream-watch.mjs` daily, opens a pull request when the **promoted**
+skills changed and the sync, the tests and `--check` all came out clean, and opens
+an issue instead when a rule stopped firing — the case that needs a human. Cutting
+the release (PROVENANCE log, version, tag, deploy) stays a manual step.
 
 ## License
 

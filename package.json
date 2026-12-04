@@ -1,7 +1,7 @@
 {
   "name": "dsh-mattpocock-skills",
-  "version": "0.4.0",
-  "description": "Matt Pocock's engineering skills (grilling, spec/ticket flows, TDD, code review, domain modelling), adapted for DeepSeek Harness (dsh). Synced to upstream 4ae2317 — 27 skills, installed as dsh-<name>.",
+  "version": "0.4.1",
+  "description": "Matt Pocock's engineering skills (grilling, spec/ticket flows, TDD, code review, domain modelling), adapted for DeepSeek Harness (dsh). Synced to upstream 58af1d77 — 27 skills, installed as dsh-<name>.",
   "type": "module",
   "files": [
     "skills/",
@@ -19,7 +19,8 @@
     "verify:skills": "node scripts/verify-skills.mjs",
     "check:reproducible": "node scripts/sync-upstream.mjs --check",
     "test": "node --test \"scripts/**/*.test.mjs\"",
-    "sync:upstream": "node scripts/sync-upstream.mjs"
+    "sync:upstream": "node scripts/sync-upstream.mjs",
+    "watch:upstream": "node scripts/upstream-watch.mjs"
   },
   "keywords": [
     "dsh",

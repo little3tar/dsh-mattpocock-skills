@@ -3,7 +3,7 @@
 ## Upstream
 
 - Repository: https://github.com/mattpocock/skills
-- Pinned commit: `4ae2317ddb22b046e26455e4f9c9b3aaaf62212d` (2026-11-04)
+- Pinned commit: `58af1d77d729302e277e034758973e42561a63f8` (2026-12-03)
 - Lineage: `skills/` is a **pure function of that commit** — `adapt(upstream @ pin)`, nothing else. Version 0.1.x came second-hand, via [`MynameisKcy/dsh-mattpocock-skills`](https://github.com/MynameisKcy/dsh-mattpocock-skills) 0.1.1 (which adapted upstream `9c9f36cc`, 2026-08-17); that repository is a historical source only and is not an input to any sync.
 - Upstream version: v1.3.2 in `.claude-plugin/plugin.json`. Upstream ships substantive skill changes without bumping that file between pins, so the **commit**, not the version, is the identity to track: the release line moved to v1.3.2 between the last pin and this one, while the skills themselves changed independently of it.
 - Scope: the 27 **promoted** skills — `skills/engineering/` (20) and `skills/productivity/` (7), as listed in upstream `.claude-plugin/plugin.json`. Buckets `misc/`, `in-progress/`, `deprecated/`, and `personal/` are intentionally not migrated. Since the 0.1.x adaptation (`9c9f36cc`), upstream added `implement-spec`, `pr`, and `retro`, and removed `resolving-merge-conflicts`.
@@ -30,27 +30,27 @@ The upstream skills target Claude Code. DeepSeek Harness (dsh) is format-compati
 | Skill | Changes |
 |---|---|
 | ask-matt | `/clear`ing → "starting a fresh session"; the "`/clear`" list option and the phase-boundary table row → "New session"; PHASE-BOUNDARIES.md §2 rewritten for a new session, harness example "Claude → Codex" → "Claude Code → dsh"; the "**background agent**" bullet under `/research` → named `subagent` tool; its command catalogue keeps upstream's slashes. The `/diagnosing-bugs` on-ramp follows upstream v1.3.1: the stale post-mortem hand-off to `/improve-codebase-architecture` is gone, replaced by "run `/retro` once the fix is in". The catalogue's slashes still stay — both entries are gestures the **user** types, and `retro` is user-invoked, so no model-side invocation is implied |
-| code-review | "sub-agent(s)" → "subagent(s)" throughout; §4's dispatch is stated in dsh terms. At `4ae2317` the "start every subagent with a fresh context window" sentence gains the `subagent`/`subagent_fork` note. Upstream's *"issue both calls together, in the foreground"* is **replaced**, not annotated: dsh's `subagent` backgrounds by default, so "foreground" names an action dsh has no equivalent for, and the dsh mechanism is the one-message dispatch. One sentence now carries both the dispatch and the aggregation |
+| code-review | "sub-agent(s)" → "subagent(s)" throughout; §4's dispatch is stated in dsh terms. At `4ae2317` the "start every subagent with a fresh context window" sentence gains the `subagent`/`subagent_fork` note. Upstream's *"issue both calls together, in the foreground"* is **replaced**, not annotated: dsh's `subagent` backgrounds by default, so "foreground" names an action dsh has no equivalent for, and the dsh mechanism is the one-message dispatch. One sentence now carries both the dispatch and the aggregation. At `58af1d77` upstream reworded the diff step (`git diff --merge-base <fixed-point>` plus the untracked files) and both subagent prompts now say "both diff commands"; harness-neutral |
 | codebase-design | SKILL.md: "parallel sub-agents" → "parallel subagents"; DESIGN-IT-TWICE.md: "parallel sub-agent(s)" → "subagent(s)", §2 names the `subagent` tool and the one-message parallel issue. At `4ae2317` the dispatch adds "each with a fresh context window"; the rule keeps the one-message phrasing and adds "each starting with a fresh context window" |
 | diagnosing-bugs | none (harness-neutral) — the forced-mutation proof at `49dd158` follows upstream |
-| domain-modeling | none from the adapter — upstream rewrote `CONTEXT-FORMAT.md` → `GLOSSARY-FORMAT.md` and the description's `CONTEXT.md` → `GLOSSARY.md`; the body follows upstream |
+| domain-modeling | none from the adapter — upstream rewrote `CONTEXT-FORMAT.md` → `GLOSSARY-FORMAT.md` and the description's `CONTEXT.md` → `GLOSSARY.md`; the body follows upstream. At `58af1d77` `ADR-FORMAT.md` gains "When a decision changes" (a superseded ADR is deleted; git keeps it) and loses the Status frontmatter bullet, and `GLOSSARY-FORMAT.md` bolds cross-referenced terms inside a definition. Harness-neutral |
 | grill-me | "Call the Skill tool with \"grilling\"" → `skill` tool wording |
 | grill-with-docs | same rewrite, two names |
 | grilling | "dispatch a sub-agent" → "dispatch a subagent (the `subagent` tool)"; the "yes accepts the recommendation" question rule at `49dd158` follows upstream. At `4ae2317` the fact-finding dispatch adds "with a fresh context window" |
 | handoff | `argument-hint` removed; "suggested skills" wording → `skill` tool / ask-user-to-invoke; the OS temp-dir resolution order at `49dd158` follows upstream |
-| implement | the two slash rules ("Use /tdd", "use /code-review") retired at `49dd158`: upstream `e48341a` rewrote both as "Call the Skill tool with …", which the generic Skill-tool rule converts. Upstream also added the ticket-reference fetch step, which needs no adaptation |
-| implement-spec | new upstream skill: Skill-tool wording (×2), "sub-agent(s)" → "subagent(s)". At `4ae2317` upstream reworked the ticket loop (a fresh implementer subagent per ticket, one worktree/branch each); harness-neutral, no new rule |
+| implement | the two slash rules ("Use /tdd", "use /code-review") retired at `49dd158`: upstream `e48341a` rewrote both as "Call the Skill tool with …", which the generic Skill-tool rule converts. Upstream also added the ticket-reference fetch step, which needs no adaptation. At `58af1d77` the ending reorders: commit your work, then call the code review, then commit its fixes on top |
+| implement-spec | new upstream skill: Skill-tool wording (×2), "sub-agent(s)" → "subagent(s)". At `4ae2317` upstream reworked the ticket loop (a fresh implementer subagent per ticket, one worktree/branch each); harness-neutral, no new rule. At `58af1d77` step 8 posts the code review's reports on the draft PR before marking it ready |
 | improve-codebase-architecture | Skill-tool wording (×4); "spawn a sub-agent" → `subagent` tool; "`/codebase-design`" → "`codebase-design`"; HTML-REPORT.md: de-slash. At `4ae2317` upstream added "start every subagent with a fresh context window", which gains the `subagent`/`subagent_fork` note |
 | pr | new upstream skill: none — its `metadata.credits` and `CREDITS.md` are both kept (dsh supports `metadata`) |
 | prototype | none (`/prototype/<name>` in UI.md is a URL route, not a command) |
 | research | "background agent" → "background subagent (`subagent` tool, `run_in_background: true`)" in the body, and the same idiom in the description is normalized to `background subagent` (the phrase only — the routing trigger words around it are untouched). At `4ae2317` "Start it with a fresh context window." gains the `subagent`/`subagent_fork` note |
 | retro | new upstream skill: Skill-tool wording |
-| setup-matt-pocock-skills | none — dsh's agent-instructions loads both `AGENTS.md` and `CLAUDE.md`, so the file-selection logic is valid as-is. At `49dd158` upstream added the label-creation step and reworked the tracker commands (`gh` sub-issues, `glab -O json`, external-PR listing via the REST endpoint); at `4ae2317` it added the legacy `CONTEXT.md`→`GLOSSARY.md` migration and the reachable-repo precondition. All follow upstream — none is dsh-specific |
+| setup-matt-pocock-skills | none — dsh's agent-instructions loads both `AGENTS.md` and `CLAUDE.md`, so the file-selection logic is valid as-is. At `49dd158` upstream added the label-creation step and reworked the tracker commands (`gh` sub-issues, `glab -O json`, external-PR listing via the REST endpoint); at `4ae2317` it added the legacy `CONTEXT.md`→`GLOSSARY.md` migration and the reachable-repo precondition. All follow upstream — none is dsh-specific. At `58af1d77` the GitLab summary points merge-request descriptions at `pr` (the naming rule makes it `dsh-pr`), the Done step no longer lists the skills that read the config, and the GitHub frontier query reads the map's sub-issues through `gh api … sub_issues` |
 | tdd | Skill-tool wording for `codebase-design`; the per-seam catches/misses note at `49dd158` follows upstream |
 | teach | `argument-hint` removed; the workspace-path anchoring and quiz answer-position rules at `49dd158` follow upstream |
 | to-questionnaire | none |
 | to-spec | none ("tell the user to run `/setup-matt-pocock-skills`" is already the correct dsh framing) |
-| to-tickets | none — the sub-issue and Blocked-by omissions at `49dd158` follow upstream |
+| to-tickets | none — the sub-issue and Blocked-by omissions at `49dd158` follow upstream; at `58af1d77` the Parent section becomes optional and carries the parent's title as well as its reference |
 | triage | Skill-tool wording (grilling + domain-modeling) |
 | wait-what | none |
 | wayfinder | Skill-tool wording (×6); research tickets name the `subagent` + `skill` tools. At `49dd158` upstream added the no-triage-labels rule, real cross-reference ids, and the no-PR research-branch rule. At `4ae2317` the research-subagent step adds "with a fresh context window"; the tool is already named, so the fork note would be redundant and is not applied |
@@ -87,6 +87,27 @@ unit test) before landing the sync. `--dry-run` prints the same report without
 writing; `--prune` also drops skills upstream removed — without it they are kept
 and listed, so a removal stays a deliberate step. Update the pinned commit in
 this file after landing a sync.
+
+### Watching upstream from CI
+
+`node scripts/upstream-watch.mjs` answers "is there an update?" mechanically: it
+reads the pin from `.upstream.json`, fetches upstream `main`, and compares the
+**promoted** set (upstream `.claude-plugin/plugin.json`) at both commits, so a
+change confined to `misc/`, `in-progress/` or `deprecated/` - or to the excluded
+`agents/openai.yaml` - is not an update. `.github/workflows/upstream-watch.yml`
+runs it daily at 03:17 UTC (and on demand), and then:
+
+- **clean sync** → pushes `sync/upstream-<short>` and opens a pull request whose
+  body lists the upstream commits, the changed files, and the release steps that
+  are still manual (this log, the version, the tag, the deploy);
+- **anything red** → opens (or comments on) an issue titled *upstream adaptation
+  needed: `<short>`*, with the sync log, and commits nothing. Red means the
+  `--strict` gate found a rule that no longer fires, or the sync, the tests, the
+  frontmatter check or `--check` failed - i.e. the case that needs a human.
+
+`--strict` is the gate flag on `sync-upstream.mjs`: a normal sync only prints
+stale rules, `--strict` (pair it with `--dry-run`) exits non-zero and writes
+nothing. A release is still cut by hand: the workflow stops at the pull request.
 
 Tags name the **upstream** commit rather than ours, so a `sync/*` tag records
 exactly which upstream revision a pack state was generated from.
