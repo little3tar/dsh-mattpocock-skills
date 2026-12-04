@@ -109,7 +109,7 @@ jobs:
             -f head="$branch" \
             -f base=main \
             -f title="sync: upstream ${SHORT}" \
-            -f body=@"${RUNNER_TEMP}/upstream-watch.md" || {
+            -f body="$(cat "${RUNNER_TEMP}/upstream-watch.md")" || {
             echo "::error::could not open the pull request; the branch ${branch} is pushed, so open it by hand, and check the repository's Workflow permissions (Actions must be allowed to create pull requests)"
             exit 1
           }
