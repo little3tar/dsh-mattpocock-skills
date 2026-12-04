@@ -103,7 +103,8 @@ runs it daily at 03:17 UTC (and on demand), and then:
 - **anything red** → opens (or comments on) an issue titled *upstream adaptation
   needed: `<short>`*, with the sync log, and commits nothing. Red means the
   `--strict` gate found a rule that no longer fires, or the sync, the tests, the
-  frontmatter check or `--check` failed - i.e. the case that needs a human.
+  frontmatter check or `--check` failed, or the pull request could not be opened
+  after the branch was pushed - i.e. the case that needs a human.
 
 `--strict` is the gate flag on `sync-upstream.mjs`: a normal sync only prints
 stale rules, `--strict` (pair it with `--dry-run`) exits non-zero and writes

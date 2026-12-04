@@ -72,6 +72,6 @@ git diff --stat                             # review; a pure re-sync shows only 
 `.github/workflows/upstream-watch.yml` runs daily at 03:17 UTC (and on demand). `scripts/upstream-watch.mjs` decides whether upstream changed anything this pack ships: promoted skills only, so `misc/`, `in-progress/`, `deprecated/` and the excluded `agents/openai.yaml` do not count as an update. From there:
 
 - **clean sync** → pushes `sync/upstream-<short>` and opens a pull request with the upstream commits, the changed files, and the remaining release steps;
-- **anything red** → opens (or comments on) an issue titled `upstream adaptation needed: <short>` and commits nothing. Red means the `--strict` gate found a rule that no longer fires, or the sync, `npm test`, `verify-skills.mjs` or `--check` failed.
+- **anything red** → opens (or comments on) an issue titled `upstream adaptation needed: <short>` and commits nothing. Red means the `--strict` gate found a rule that no longer fires, or the sync, `npm test`, `verify-skills.mjs` or `--check` failed, or the pull request could not be opened after the branch was pushed.
 
 The workflow stops at the pull request. Cutting the release stays local: the `PROVENANCE.md` log lines, the version bump, the `v*` tag, and the deploy. `--strict` is the gate flag on `sync-upstream.mjs` — a normal sync only warns about stale rules, `--strict` (pair it with `--dry-run`) exits non-zero and writes nothing.
