@@ -80,6 +80,8 @@ jobs:
           node scripts/sync-upstream.mjs --check 2>&1 | tee -a "${RUNNER_TEMP}/adaptation.log"
 
       - name: open the sync pull request
+        id: pr
+        continue-on-error: true
         if: >-
           steps.detect.outputs.changed == 'true' &&
           steps.gate.outcome == 'success' &&
@@ -107,10 +109,13 @@ jobs:
             --base main \
             --head "$branch" \
             --title "sync: upstream ${SHORT}" \
-            --body-file "${RUNNER_TEMP}/upstream-watch.md"
+            --body-file "${RUNNER_TEMP}/upstream-watch.md" || {
+            echo "::error::could not open the pull request; the branch ${branch} is pushed, but Actions needs 'Allow GitHub Actions to create and approve pull requests' in this repository's workflow-permission settings"
+            exit 1
+          }
 
       - name: open or refresh the adaptation issue
-        if: steps.detect.outputs.changed == 'true' && (steps.gate.outcome == 'failure' || steps.sync.outcome == 'failure' || steps.checks.outcome == 'failure')
+        if: steps.detect.outputs.changed == 'true' && (steps.gate.outcome == 'failure' || steps.sync.outcome == 'failure' || steps.checks.outcome == 'failure' || steps.pr.outcome == 'failure')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SHA: ${{ steps.detect.outputs.sha }}
@@ -129,11 +134,13 @@ jobs:
             cat "${RUNNER_TEMP}/adaptation.log" 2>/dev/null || true
             echo '```'
             echo
-            echo "Nothing was committed. Fix the rules or the pack, then run:"
+            echo 'Nothing was merged: `main` keeps its current pack. Fix the rules or the pack, then run:'
             echo
             echo '```sh'
             echo "node scripts/sync-upstream.mjs --to ${SHA} --prune"
             echo '```'
+            echo
+            echo "If this run got as far as pushing \`sync/upstream-${SHORT}\`, open that branch as a pull request by hand."
           } > "${RUNNER_TEMP}/issue.md"
           existing=$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
