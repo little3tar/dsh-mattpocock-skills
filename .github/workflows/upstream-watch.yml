@@ -1,0 +1,151 @@
+# Upstream moves and this pack is generated from it, so the question "is there
+# an update?" is mechanical: does mattpocock/skills ship a change to a promoted
+# skill? This job answers it daily and runs the whole sync when the answer is
+# yes.
+#
+#   clean sync   -> a pull request with the regenerated pack and a change report
+#   anything red -> an issue: a rule stopped firing, a check failed, or the sync
+#                   broke, which is the point where a human has to adapt the
+#                   rules. Nothing is written to the repository in that case.
+#
+# A release still happens by hand (PROVENANCE log, version, tag, deploy); the
+# pull-request body lists those steps. See AGENTS.md.
+name: upstream-watch
+
+on:
+  schedule:
+    # 03:17 UTC daily. Off the hour so it does not queue behind every other job.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The pinned commit is an upstream commit: a shallow clone cannot diff
+          # against it.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: does upstream ship anything new
+        id: detect
+        run: >-
+          node scripts/upstream-watch.mjs
+          --json "${RUNNER_TEMP}/upstream-watch.json"
+          --body "${RUNNER_TEMP}/upstream-watch.md"
+
+      # Gate before writing: a rule that no longer fires means the adaptation is
+      # wrong, and regenerating anyway would ship a pack that silently lost it.
+      - name: every adaptation rule still fires
+        id: gate
+        if: steps.detect.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/sync-upstream.mjs --to "${{ steps.detect.outputs.sha }}" --dry-run --strict 2>&1 \
+            | tee "${RUNNER_TEMP}/adaptation.log"
+
+      - name: regenerate the pack
+        id: sync
+        if: steps.detect.outputs.changed == 'true' && steps.gate.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node scripts/sync-upstream.mjs --to "${{ steps.detect.outputs.sha }}" --prune 2>&1 \
+            | tee -a "${RUNNER_TEMP}/adaptation.log"
+
+      - name: tests, frontmatter, reproducibility
+        id: checks
+        if: steps.detect.outputs.changed == 'true' && steps.gate.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee -a "${RUNNER_TEMP}/adaptation.log"
+          node scripts/verify-skills.mjs 2>&1 | tee -a "${RUNNER_TEMP}/adaptation.log"
+          node scripts/sync-upstream.mjs --check 2>&1 | tee -a "${RUNNER_TEMP}/adaptation.log"
+
+      - name: open the sync pull request
+        if: >-
+          steps.detect.outputs.changed == 'true' &&
+          steps.gate.outcome == 'success' &&
+          steps.sync.outcome == 'success' &&
+          steps.checks.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ steps.detect.outputs.sha }}
+          SHORT: ${{ steps.detect.outputs.short }}
+        run: |
+          set -euo pipefail
+          branch="sync/upstream-${SHORT}"
+          if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')" ]; then
+            echo "a pull request for ${branch} is already open — leaving it alone"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add -A
+          git commit -m "sync: regenerate from upstream ${SHA}"
+          # The branch is generated, so a re-run replaces it.
+          git push --force origin "$branch"
+          gh pr create \
+            --base main \
+            --head "$branch" \
+            --title "sync: upstream ${SHORT}" \
+            --body-file "${RUNNER_TEMP}/upstream-watch.md"
+
+      - name: open or refresh the adaptation issue
+        if: steps.detect.outputs.changed == 'true' && (steps.gate.outcome == 'failure' || steps.sync.outcome == 'failure' || steps.checks.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ steps.detect.outputs.sha }}
+          SHORT: ${{ steps.detect.outputs.short }}
+        run: |
+          set -euo pipefail
+          title="upstream adaptation needed: ${SHORT}"
+          {
+            cat "${RUNNER_TEMP}/upstream-watch.md"
+            echo
+            echo "### The automatic sync did not come out clean"
+            echo
+            echo "Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo
+            echo '```'
+            cat "${RUNNER_TEMP}/adaptation.log" 2>/dev/null || true
+            echo '```'
+            echo
+            echo "Nothing was committed. Fix the rules or the pack, then run:"
+            echo
+            echo '```sh'
+            echo "node scripts/sync-upstream.mjs --to ${SHA} --prune"
+            echo '```'
+          } > "${RUNNER_TEMP}/issue.md"
+          existing=$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "${RUNNER_TEMP}/issue.md"
+            echo "::warning::${title} — commented on #${existing}"
+          else
+            gh label create needs-adaptation \
+              --color d73a4a \
+              --description "upstream moved; the adaptation rules need a human" 2>/dev/null || true
+            gh issue create --title "$title" --body-file "${RUNNER_TEMP}/issue.md" --label needs-adaptation
+          fi
+
+      - name: nothing to do
+        if: steps.detect.outputs.changed != 'true'
+        run: echo "upstream ships no change to a promoted skill"

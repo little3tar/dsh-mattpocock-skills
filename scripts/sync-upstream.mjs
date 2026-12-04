@@ -23,6 +23,8 @@
  *                   commit in .upstream.json, so --check answers "is what is
  *                   committed reproducible from its pin?".
  *   --dry-run       print what a sync would change; writes nothing
+ *   --strict        fail when a rule no longer fires (a normal sync only warns);
+ *                   pair with --dry-run to gate a sync before it writes
  *   --prune         also delete local skill directories upstream no longer promotes
  *   --eol <mode>    output line endings: lf (default, matches .gitattributes) or crlf
  */
@@ -370,6 +372,7 @@ async function compareTrees(currentDir, generatedDir, promotedNames) {
 async function main() {
   const check = flag('--check')
   const dryRun = flag('--dry-run')
+  const strict = flag('--strict')
   const prune = flag('--prune')
   const eol = arg('--eol', 'lf') === 'crlf' ? '\r\n' : '\n'
   const outDir = path.resolve(arg('--out', path.join(REPO_ROOT, 'skills')))
@@ -474,6 +477,13 @@ async function main() {
       } else {
         console.log(`ok — all ${files} files reproducible from upstream ${target.slice(0, 8)}, ${ADAPT_RULES.length} rules live (0 stale)`)
       }
+      return
+    }
+    if (strict && staleRules.length > 0) {
+      console.error(
+        `strict: ${staleRules.length} rule(s) no longer fire on upstream ${target.slice(0, 8)} — adapt the rules before syncing`,
+      )
+      process.exitCode = 1
       return
     }
     if (dryRun) {
