@@ -93,11 +93,10 @@ jobs:
           SHORT: ${{ steps.detect.outputs.short }}
         run: |
           set -euo pipefail
-          branch="sync/upstream-${SHORT}"
-          if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')" ]; then
-            echo "a pull request for ${branch} is already open — leaving it alone"
-            exit 0
-          fi
+          # One rolling branch, one pull request. Upstream moves almost daily and
+          # a release is manual, so a branch per upstream commit would leave a
+          # stack of superseded pull requests, each a superset of the last.
+          branch="sync/upstream"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
@@ -105,14 +104,24 @@ jobs:
           git commit -m "sync: regenerate from upstream ${SHA}"
           # The branch is generated, so a re-run replaces it.
           git push --force origin "$branch"
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/pulls" \
-            -f head="$branch" \
-            -f base=main \
-            -f title="sync: upstream ${SHORT}" \
-            -f body="$(cat "${RUNNER_TEMP}/upstream-watch.md")" || {
-            echo "::error::could not open the pull request; the branch ${branch} is pushed, so open it by hand, and check the repository's Workflow permissions (Actions must be allowed to create pull requests)"
-            exit 1
-          }
+          owner="${GITHUB_REPOSITORY%%/*}"
+          existing=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${owner}:${branch}" \
+            --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/pulls/${existing}" \
+              -f title="sync: upstream ${SHORT}" \
+              -f body="$(cat "${RUNNER_TEMP}/upstream-watch.md")"
+            echo "refreshed pull request #${existing} for ${branch}"
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/pulls" \
+              -f head="$branch" \
+              -f base=main \
+              -f title="sync: upstream ${SHORT}" \
+              -f body="$(cat "${RUNNER_TEMP}/upstream-watch.md")" || {
+              echo "::error::could not open the pull request; the branch ${branch} is pushed, so open it by hand, and check the repository's Workflow permissions (Actions must be allowed to create pull requests)"
+              exit 1
+            }
+          fi
 
       - name: open or refresh the adaptation issue
         if: steps.detect.outputs.changed == 'true' && (steps.gate.outcome == 'failure' || steps.sync.outcome == 'failure' || steps.checks.outcome == 'failure' || steps.pr.outcome == 'failure')
@@ -140,7 +149,7 @@ jobs:
             echo "node scripts/sync-upstream.mjs --to ${SHA} --prune"
             echo '```'
             echo
-            echo "If this run got as far as pushing \`sync/upstream-${SHORT}\`, open that branch as a pull request by hand."
+            echo "If this run got as far as pushing \`sync/upstream\`, open that branch as a pull request by hand."
           } > "${RUNNER_TEMP}/issue.md"
           # REST, not gh's GraphQL commands: with this repository's GITHUB_TOKEN,
           # the GraphQL mutations answer "Resource not accessible by integration"

@@ -97,9 +97,12 @@ change confined to `misc/`, `in-progress/` or `deprecated/` - or to the excluded
 `agents/openai.yaml` - is not an update. `.github/workflows/upstream-watch.yml`
 runs it daily at 03:17 UTC (and on demand), and then:
 
-- **clean sync** → pushes `sync/upstream-<short>` and opens a pull request whose
-  body lists the upstream commits, the changed files, and the release steps that
-  are still manual (this log, the version, the tag, the deploy);
+- **clean sync** → force-pushes the single `sync/upstream` branch and opens, or
+  refreshes, one pull request whose body lists the upstream commits, the changed
+  files, and the release steps that are still manual (this log, the version, the
+  tag, the deploy). One rolling branch, not one per upstream commit: upstream
+  moves almost daily and a release is manual, so a branch per commit leaves a
+  stack of superseded pull requests;
 - **anything red** → opens (or comments on) an issue titled *upstream adaptation
   needed: `<short>`*, with the sync log, and commits nothing. Red means the
   `--strict` gate found a rule that no longer fires, or the sync, the tests, the
