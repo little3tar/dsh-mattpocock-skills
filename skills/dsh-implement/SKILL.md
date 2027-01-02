@@ -8,7 +8,7 @@ Implement the work described by the user in the spec or tickets.
 
 If the user passes a ticket reference, fetch it (and its spec, if any) from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
 
-Call the `skill` tool with name `dsh-tdd` where possible, at pre-agreed seams.
+Before you change behaviour, call the `skill` tool with name `dsh-tdd`.
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
